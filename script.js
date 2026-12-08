@@ -678,6 +678,7 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
   buildEditorialLines();
 
   if (compact || prefersReduced || !('IntersectionObserver' in window)) {
+    if (!compact) section.classList.add('livro-entrance-ready');
     section.classList.add( 'livro-cover-active', 'livro-intro-active',
       'livro-secondary-active', 'livro-spread-active');
     title.classList.add('is-lines-visible');
