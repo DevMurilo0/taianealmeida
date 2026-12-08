@@ -4143,48 +4143,28 @@ footer .foot-legal {
 }
 
 
-/* Restore the original motion language, with a lighter mobile render path. */
+/* Editorial refinements: original motion styles above remain intact. */
 #countdown[hidden], #countdownCaption[hidden], #launchStatus[hidden] { display: none !important; }
-@media (max-width: 880px), (pointer: coarse) {
-  #mainNav.scrolled { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(12,8,6,.96); }
-  .reveal, .reveal.in-view { filter: none; transition-property: opacity, transform; transition-duration: .55s; }
-  .reveal.from-left, .reveal.from-right { transition-duration: .55s; }
-  .reveal-sequence .reveal-sequence-item { transition-duration: .48s, .55s; transition-delay: calc(var(--sequence-index, 0) * .045s); }
-  .mobile-reveal-item { transition-duration: .48s, .55s; }
-  .split-text .split-char { transition-duration: .48s; }
-  .fold-char.play, .fold-char.play::after { animation-duration: .55s; }
-  .hero-bg { filter: none; animation-duration: 1.6s; }
-  .hero-overlay { background: linear-gradient(180deg,rgba(12,8,6,.72),rgba(12,8,6,.49) 44%,rgba(12,8,6,.92)); }
-  .hero-sub { animation-duration: .65s; animation-delay: .65s; }
-  .hero-tagline { animation-duration: .65s; animation-delay: .8s; }
-  .ambient-glow::before { inset: 0; filter: none; will-change: auto; background: radial-gradient(ellipse at 20% 25%,rgba(200,31,31,.13),transparent 66%),radial-gradient(ellipse at 80% 75%,rgba(138,20,20,.10),transparent 66%); }
-  .autora-gradient-bg { background: linear-gradient(155deg,#e6ddcd,#f3ede1 55%,#d9d1c2); }
-  .book3d-wrap { filter: none; touch-action: pan-y; }
-  .book3d-shadow { filter: none; }
-  .book-cover-wrap > img { box-shadow: 0 16px 32px rgba(0,0,0,.33); }
-  .orbit-item img { filter: none; }
-  .cd-box { backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .livro-entrance-ready .livro-title-line__inner { transition-duration: .55s; transition-delay: calc(var(--livro-line, 0) * .075s); }
-  .livro-entrance-ready .section-label, .livro-entrance-ready .livro-subtitle, .livro-entrance-ready .meta-pill,
-  .livro-entrance-ready .amazon-btn, .livro-entrance-ready .spotify-btn, .livro-entrance-ready .livro-newsletter,
-  .livro-entrance-ready .livro-newsletter .ln-caption, .livro-entrance-ready .livro-newsletter .nl-form { transition-duration: .55s; transition-delay: .12s; }
-  .livro-entrance-ready .book-cover-wrap > img, .livro-entrance-ready .book-spread-viewport { transition: opacity .55s ease, transform .65s cubic-bezier(.16,1,.3,1); clip-path: none; }
-  .livro-entrance-ready .audiobook-intro, .livro-entrance-ready .audiobook-player { transition-duration: .55s; transition-delay: .12s; }
-  .pub-tag, .pub-title, .pub-desc, .pub-link { transition-duration: .5s; }
-  .trabalhos .pub-project-image { border-radius: 3px; }
-  .colaboradores .colab-card.reveal, .colaboradores .colab-card.reveal.in-view { transition-duration: .55s; }
+#livro {
+  background: radial-gradient(ellipse at 15% 8%, #35231e 0%, transparent 52%), radial-gradient(ellipse at 92% 76%, #2b201d 0%, transparent 52%), linear-gradient(155deg, #1d1715 0%, #15110f 50%, #201815 100%);
 }
+#livro.ambient-glow::before {
+  inset: 0;
+  background: radial-gradient(ellipse at calc(18% + var(--scroll, 0) * 35%) 22%, rgba(177,89,66,.095), transparent 65%), radial-gradient(ellipse at 80% 76%, rgba(161,112,76,.055), transparent 65%);
+  filter: none;
+  will-change: auto;
+}
+#livro > .cursor-grid-canvas { mix-blend-mode: screen; }
+#livro .book-cover-wrap > img { box-shadow: 0 24px 55px rgba(0,0,0,.38), 0 0 0 1px rgba(255,255,255,.06); }
+.trabalhos .pub-project-image { border-radius: 3px; }
+.trabalhos .pub-document-thumbnail { object-fit: contain; background: #302421; }
 @media (max-width: 600px) {
   .trabalhos .pub-item { padding-block: 24px; }
   .trabalhos .pub-project-image { max-width: 100%; aspect-ratio: 16 / 10; margin-bottom: 14px; }
+  .trabalhos .pub-document-thumbnail { aspect-ratio: 4 / 3; }
   .trabalhos .pub-desc { font-size: .94rem; line-height: 1.7; }
   .colaboradores .colab-grid { gap: 12px; border: 0; margin-top: 32px; }
   .colaboradores .colab-card, .colaboradores .colab-card.reveal, .colaboradores .colab-card.reveal.in-view { border: 1px solid rgba(243,237,225,.14); border-radius: 4px; }
   .colaboradores .colab-info { left: 18px; right: 18px; bottom: 18px; }
   .colaboradores .colab-role { font-size: 10px; line-height: 1.5; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal, .reveal.in-view, .reveal-sequence .reveal-sequence-item, .mobile-reveal-item,
-  .livro-entrance-ready *, .split-text .split-char, .fold-char.play { transition-duration: 0s; animation-duration: 0s; }
-  .livro-entrance-ready .book-spread-viewport { clip-path: none; }
 }

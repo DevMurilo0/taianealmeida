@@ -181,7 +181,7 @@ function mountGradientWaves(container, ogl, options = {}) {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
-      dpr: window.matchMedia('(max-width: 880px), (pointer: coarse)').matches ? 0.45 : Math.min(window.devicePixelRatio || 1, 2)
+      dpr: window.innerWidth < 768 ? 1 : Math.min(window.devicePixelRatio || 1, 2)
     });
   } catch (e) {
     // WebGL2 unavailable — silently skip the decorative effect.
@@ -267,7 +267,7 @@ function mountGradientWaves(container, ogl, options = {}) {
 
   let raf = 0;
   let frameTimer = 0;
-  let isVisible = !('IntersectionObserver' in window);
+  let isVisible = true;
   let isPageVisible = !document.hidden;
   let lastRender = 0;
   const t0 = performance.now();
@@ -333,7 +333,7 @@ function mountGradientWaves(container, ogl, options = {}) {
 document.addEventListener('DOMContentLoaded', () => {
   const container = document.getElementById('autoraGradientWaves');
   if (!container) return;
-  const compact = window.matchMedia('(max-width: 880px), (pointer: coarse)').matches;
+  const compact = window.innerWidth < 768;
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   let initialized = false;
@@ -362,9 +362,9 @@ document.addEventListener('DOMContentLoaded', () => {
     opacity: 0.55,
     mouseInteraction: finePointer,
     parallaxStrength: finePointer ? 0.3 : 0,
-    grain: !compact,
+    grain: true,
     grainIntensity: 0.025,
-    frameInterval: compact ? 33 : 0
+    frameInterval: compact ? 40 : 0
       });
     } catch (error) {
       // O fundo WebGL é decorativo; o conteúdo permanece disponível se a CDN falhar.
@@ -376,7 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!entry.isIntersecting) return;
       preloadObserver.disconnect();
       initialize();
-    }, { rootMargin: compact ? '80px 0px' : '1000px 0px' });
+    }, { rootMargin: compact ? '300px 0px' : '1000px 0px' });
     preloadObserver.observe(container);
   } else {
     initialize();
