@@ -333,7 +333,19 @@ function mountGradientWaves(container, ogl, options = {}) {
 document.addEventListener('DOMContentLoaded', () => {
   const container = document.getElementById('autoraGradientWaves');
   if (!container) return;
-  const compact = window.innerWidth < 768;
+  const compact = window.matchMedia('(max-width: 880px), (pointer: coarse)').matches;
+  if (compact) {
+    // Keep the animated waves without a full-section raymarched WebGL surface.
+    container.classList.add('waves-lite');
+    const toggle = visible => container.classList.toggle('waves-running', visible && !document.hidden);
+    let visible = false;
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; toggle(visible); });
+      observer.observe(container);
+    } else { visible = true; toggle(true); }
+    document.addEventListener('visibilitychange', () => toggle(visible));
+    return;
+  }
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   let initialized = false;

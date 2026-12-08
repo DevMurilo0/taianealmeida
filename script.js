@@ -1,7 +1,7 @@
 // NAV scroll state
 const nav = document.getElementById('mainNav');
-const mobileMotion = window.matchMedia('(max-width: 720px)').matches;
-const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
+const mobileMotion = window.matchMedia('(max-width: 880px), (pointer: coarse)').matches;
+const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 100px 0px' };
 
 // NAV ACTIVE SECTION — approved red indicator, isolated from page layout.
 (function () {
@@ -37,6 +37,14 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
 
   let ticking = false;
   let heroBgReady = false;
+  let maxScroll = 0;
+  let viewportHeight = window.innerHeight;
+  function measureScroll() {
+    viewportHeight = window.innerHeight;
+    maxScroll = Math.max(0, root.scrollHeight - viewportHeight);
+  }
+  measureScroll();
+  if ('ResizeObserver' in window) new ResizeObserver(measureScroll).observe(document.body);
 
   if (heroBg && !prefersReduced) {
     heroBg.addEventListener('animationend', (e) => {
@@ -59,14 +67,13 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
       return updates;
     }, []) : [];
     if (nav) nav.classList.toggle('scrolled', scrollY > 40);
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
     const progress = maxScroll > 0 ? Math.min(Math.max(scrollY / maxScroll, 0), 1) : 0;
     if (scrollProgress) scrollProgress.style.transform = `scaleX(${progress.toFixed(4)})`;
     // No mobile o ambient glow é estático: evite invalidar estilos da página inteira a cada frame.
     if (!mobileMotion) root.style.setProperty('--scroll', progress.toFixed(4));
 
     if (!prefersReduced) {
-      if (heroBg && (heroBgReady || !heroBg.getAnimations || !heroBg.getAnimations().some(a => a.playState === 'running'))) {
+      if (heroBg && heroBgReady && scrollY < viewportHeight * 1.5) {
         const shift = Math.min(scrollY * (mobileMotion ? 0.11 : 0.22), mobileMotion ? 64 : 140);
         heroBg.style.transform = `scale(1.08) translateY(${shift.toFixed(1)}px)`;
       }
@@ -95,7 +102,7 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
   }
 
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
+  window.addEventListener('resize', () => { measureScroll(); onScroll(); });
   update();
 })();
 
@@ -106,7 +113,7 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
   if (!book) return;
 
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const compact = window.matchMedia('(max-width: 720px)').matches;
+  const compact = mobileMotion;
 
   let ry = -26;
   let rx = 18;
@@ -136,15 +143,8 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
   const ENTRY_DURATION = compact ? 1050 : 3200;
 
   function scheduleFrame() {
-    if (bookRaf || bookTimer || !pageVisible || (!bookVisible && !dragging && !entering)) return;
-    if (compact && !dragging) {
-      bookTimer = window.setTimeout(() => {
-        bookTimer = 0;
-        if (pageVisible && (bookVisible || dragging || entering)) bookRaf = requestAnimationFrame(frame);
-      }, 32);
-    } else {
-      bookRaf = requestAnimationFrame(frame);
-    }
+    if (bookRaf || bookTimer || !pageVisible || (!bookVisible && !dragging)) return;
+    bookRaf = requestAnimationFrame(frame);
   }
 
   function stopFrames() {
@@ -155,9 +155,8 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
   }
 
   function apply() {
-    book.style.setProperty('--ry', ry + 'deg');
-    book.style.setProperty('--rx', rx + 'deg');
-    if (shadow) {
+    book.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    if (shadow && !compact) {
       const scale = 0.8 + 0.2 * Math.abs(Math.cos(ry * Math.PI / 180));
       shadow.style.setProperty('--shadow-scale', scale.toFixed(3));
     }
@@ -177,7 +176,7 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
       lastTs = ts;
     } else if (rotationActive && !dragging && !prefersReduced) {
       if (lastTs != null) {
-        const dt = ts - lastTs;
+        const dt = Math.min(ts - lastTs, 64);
         ry += autoSpeed * (dt / 16.67);
       }
       lastTs = ts;
@@ -189,7 +188,9 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
   }
 
   book.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
+    if (e.pointerType === 'mouse') e.preventDefault();
+    entering = false;
+    rotationActive = !prefersReduced;
     dragging = true;
     startX = e.clientX;
     startY = e.clientY;
@@ -205,10 +206,12 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
     const dy = e.clientY - startY;
     ry = startRy + dx * 0.4;
     rx = Math.min(RX_MAX, Math.max(RX_MIN, startRx - dy * 0.3));
+    if (prefersReduced) apply();
   });
 
   function stopDrag() {
     dragging = false;
+    if (!bookVisible) stopFrames();
   }
 
   book.addEventListener('pointerup', stopDrag);
@@ -287,7 +290,7 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
   const HIGHLIGHT_SCALE = 1.28; // quanto o item em destaque cresce
   const EASE = 0.14; // suavização do crescimento/encolhimento (mais fluido)
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const compact = window.matchMedia('(max-width: 720px)').matches;
+  const compact = mobileMotion;
 
   let rx = 0, ry = 0;
   function measure() {
@@ -318,14 +321,16 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
       const opacity = 0.6 + depth * 0.4;
       item.el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${scale})`;
       item.el.style.opacity = opacity;
-      item.el.style.zIndex = item.extra > 0.01 ? 200 : Math.round(depth * 100);
-      item.el.style.filter = item.extra > 0.01
+      const z = item.extra > 0.01 ? 200 : Math.round(depth * (compact ? 8 : 100));
+      if (item.z !== z) { item.el.style.zIndex = z; item.z = z; }
+      item.el.style.filter = !compact && item.extra > 0.01
         ? `drop-shadow(0 ${18 + item.extra * 10}px ${26 + item.extra * 14}px rgba(0,0,0,${0.35 + item.extra * 0.15}))`
         : '';
     });
   }
 
   measure();
+  render(0, 16);
 
   // Estado da rotação: desacelera de forma contínua durante a interação.
   let mode = 'normal';
@@ -388,14 +393,7 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
 
     function scheduleTick() {
       if (raf || timer || !isVisible || !pageVisible) return;
-      if (compact) {
-        timer = window.setTimeout(() => {
-          timer = 0;
-          if (isVisible && pageVisible) raf = requestAnimationFrame(tick);
-        }, 32);
-      } else {
-        raf = requestAnimationFrame(tick);
-      }
+      raf = requestAnimationFrame(tick);
     }
 
     function stopTick() {
@@ -410,7 +408,8 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
       if (!isVisible) {
         return;
       }
-      const dt = Math.min(now - last, 48); // evita saltos após aba inativa
+      if (compact && now - last < 30) { scheduleTick(); return; }
+      const dt = Math.min(now - last, 70); // evita saltos após aba inativa
       last = now;
 
       speedScale += (speedTarget - speedScale) * Math.min(1, dt * 0.008);
@@ -481,8 +480,8 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
 (function () {
   const el = document.getElementById('foldTitle');
   if (!el) return;
-  const compact = window.matchMedia('(max-width: 720px)').matches;
-  const charDelay = compact ? 0.04 : 0.045;
+  const compact = mobileMotion;
+  const charDelay = compact ? 0.025 : 0.045;
   el.querySelectorAll('.line1, .line2').forEach((line, lineIndex) => {
     const text = line.textContent;
     line.textContent = '';
@@ -505,7 +504,7 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
 (function () {
   const splitEls = document.querySelectorAll('.split-text:not(.livro-title)');
   if (!splitEls.length) return;
-  const compact = window.matchMedia('(max-width: 720px)').matches;
+  const compact = mobileMotion;
 
   // Helper: split a text string into words, create a word wrapper for each,
   // and put individual char spans inside each word wrapper.
@@ -523,7 +522,7 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
         const charSpan = document.createElement('span');
         charSpan.className = 'split-char';
         const charStagger = compact ? 0.018 : 0.02;
-        charSpan.style.transitionDelay = (charIndex * charStagger) + 's';
+        charSpan.style.transitionDelay = (compact ? Math.min(charIndex * charStagger, .28) : charIndex * charStagger) + 's';
         charSpan.textContent = ch;
         wordSpan.appendChild(charSpan);
         charIndex++;
@@ -632,7 +631,7 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
 
   const prefersReduced = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const compact = window.matchMedia('(max-width: 720px)').matches;
+  const compact = mobileMotion;
 
   let hasPlayed = false;
   function buildEditorialLines() {
@@ -705,7 +704,7 @@ const mobileObserverOptions = { threshold: 0.1, rootMargin: '0px 0px -5% 0px' };
     if (!entry.isIntersecting && entry.boundingClientRect.bottom >= 0) return;
     section.classList.add('livro-spread-active');
     spreadObserver.disconnect();
-  }, { threshold: compact ? 0.1 : 0.08, rootMargin: '0px 0px -5% 0px' });
+  }, { threshold: compact ? 0 : 0.08, rootMargin: compact ? '0px 0px 100px 0px' : '0px 0px -5% 0px' });
 
   const editorialColumn = title.closest('.reveal') || title;
   introObserver.observe(compact ? editorialColumn : section);
@@ -753,7 +752,7 @@ if (mobileMotion) {
   const mobileRevealItems = Array.from(document.querySelectorAll(mobileRevealSelectors.join(',')));
   mobileRevealItems.forEach((item, index) => {
     item.classList.add('mobile-reveal-item');
-    item.style.setProperty('--mobile-item-delay', `${(index % 4) * 120}ms`);
+    item.style.setProperty('--mobile-item-delay', `${(index % 4) * 55}ms`);
   });
   if ('IntersectionObserver' in window) {
     const mobileItemObserver = new IntersectionObserver((entries) => {
@@ -775,9 +774,9 @@ if ('IntersectionObserver' in window) {
       const el = entry.target;
       io.unobserve(el);
       const group = el.closest('.colab-grid');
-      const staggerStep = mobileMotion ? 150 : 90;
+      const staggerStep = mobileMotion ? 55 : 90;
       const stagger = group ? Array.from(group.children).indexOf(el) * staggerStep : 0;
-      el.style.setProperty('--reveal-delay', `${stagger}ms`);
+      el.style.setProperty('--reveal-delay', `${mobileMotion ? Math.min(stagger, 150) : stagger}ms`);
       el.classList.add('in-view');
     });
   }, mobileMotion ? mobileObserverOptions : { threshold: 0.01, rootMargin: '0px 0px 160px 0px' });
@@ -858,8 +857,8 @@ if (depTrack) {
 const pubList = document.querySelector('.pub-list');
 if (pubList) {
   const pubItems = pubList.querySelectorAll('.pub-item');
-  const compact = window.matchMedia('(max-width: 720px)').matches;
-  const stagger = compact ? 0.14 : 0.12;
+  const compact = mobileMotion;
+  const stagger = compact ? 0.05 : 0.12;
   pubItems.forEach((item, i) => {
     const base = i * stagger;
     // só o fade (3ª posição na lista de transition do .pub-item) ganha o atraso;
@@ -872,7 +871,7 @@ if (pubList) {
     // dentro de cada item, tag -> título -> descrição -> link aparecem em sequência
     const partes = item.querySelectorAll('.pub-tag, .pub-title, .pub-desc, .pub-link');
     partes.forEach((parte, j) => {
-      parte.style.transitionDelay = (base + 0.06 + j * (compact ? 0.12 : 0.07)) + 's';
+      parte.style.transitionDelay = (compact ? Math.min(base + j * .05, .25) : base + .06 + j * .07) + 's';
     });
   });
   if ('IntersectionObserver' in window) {
@@ -1188,7 +1187,7 @@ setInterval(updateCountdown, 60000);
 (function () {
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const compact = window.matchMedia('(max-width: 720px)').matches;
+  const compact = mobileMotion;
   if (prefersReduced) return;
 
   const FALLOFF_CURVES = {
@@ -1207,6 +1206,34 @@ setInterval(updateCountdown, 60000);
   function initCursorGrid(section, opts) {
     const canvas = section.querySelector('.cursor-grid-canvas');
     if (!canvas) return;
+    if (compact || section.id === 'livro') {
+      canvas.hidden = true;
+      section.classList.add('lightweight-pulse');
+      let pulse = null;
+      const showPulse = (e) => {
+        if (!e.isTrusted || document.hidden) return;
+        const rect = section.getBoundingClientRect();
+        if (pulse) pulse.remove();
+        const node = document.createElement('span');
+        node.className = 'section-touch-pulse';
+        node.setAttribute('aria-hidden', 'true');
+        node.style.left = (e.clientX - rect.left) + 'px';
+        node.style.top = (e.clientY - rect.top) + 'px';
+        pulse = node;
+        section.appendChild(node);
+        node.addEventListener('animationend', () => { node.remove(); if (pulse === node) pulse = null; }, { once: true });
+      };
+      section.addEventListener('click', showPulse);
+      if (hasHover) {
+        let lastMove = 0;
+        section.addEventListener('pointermove', e => {
+          if (e.pointerType !== 'mouse' || performance.now() - lastMove < 180) return;
+          lastMove = performance.now();
+          showPulse(e);
+        }, { passive: true });
+      }
+      return;
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 2);
