@@ -4145,9 +4145,17 @@ footer .foot-legal {
 
 /* Editorial refinements: original motion styles above remain intact. */
 #countdown[hidden], #countdownCaption[hidden], #launchStatus[hidden] { display: none !important; }
+/* Book section — an open editorial spread, not a dark effects panel. */
 #livro {
-  background: #222325;
+  --book-paper: #f2ece0;
+  --book-ink: #241a17;
+  --book-muted: #66574f;
+  --book-accent: #951f20;
+  --book-rule: #c8b9a7;
+  color: var(--book-ink);
+  background: var(--book-paper);
   isolation: isolate;
+  border-block: 1px solid var(--book-rule);
 }
 #livro.ambient-glow::before {
   inset: 0;
@@ -4155,21 +4163,11 @@ footer .foot-legal {
   filter: none;
   will-change: auto;
 }
-#livro::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: 0;
-  width: min(100%, 800px);
-  aspect-ratio: 1;
-  top: -12%;
-  right: -35%;
-  border-radius: 50%;
-  border: 1px solid rgba(243,237,225,.09);
-  box-shadow: 0 0 0 55px rgba(243,237,225,.025), 0 0 0 115px rgba(243,237,225,.02);
-}
+#livro::after { content: none; }
 #livro > .cursor-grid-canvas { display: none; }
-#livro .book-cover-wrap > img { box-shadow: 0 24px 55px rgba(0,0,0,.38), 0 0 0 1px rgba(255,255,255,.08); }
+#livro .book-cover-wrap > img {
+  box-shadow: 0 14px 30px rgba(36,26,23,.18), 0 0 0 1px rgba(36,26,23,.12);
+}
 .trabalhos .pub-project-image { border-radius: 3px; }
 .trabalhos .pub-document-thumbnail { object-fit: contain; background: #302421; }
 @media (max-width: 600px) {
@@ -4226,4 +4224,68 @@ footer .foot-legal {
 @media (prefers-reduced-motion: reduce) {
   .section-touch-pulse, .waves-lite::before, .waves-lite::after { animation: none !important; }
   .reveal, .reveal.in-view, .reveal-sequence .reveal-sequence-item, .mobile-reveal-item, .livro-entrance-ready * { transition-duration: 0s; }
+}
+
+
+/* Paper-spread color system. All animation selectors and JS stay unchanged. */
+#livro .livro-grid {
+  align-items: start;
+  grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr);
+  gap: clamp(36px,6vw,78px);
+}
+#livro .livro-grid > .reveal.from-right { min-width: 0; }
+#livro .section-label {
+  display: flex; align-items: center; gap: 12px;
+  color: var(--book-accent); letter-spacing: .2em;
+}
+#livro .section-label::after { content: ''; height: 1px; flex: 1; background: var(--book-rule); }
+#livro .livro-title { color: var(--book-ink); }
+#livro .livro-title .red { color: var(--book-accent); }
+#livro .livro-title-line__inner { white-space: normal; }
+#livro .livro-subtitle { color: var(--book-muted); }
+#livro .livro-meta { gap: 8px 12px; }
+#livro .meta-pill { color: var(--book-muted); border-color: var(--book-rule); opacity: 1; border-radius: 2px; }
+#livro .livro-cta { margin-top: 26px; }
+#livro .launch-status {
+  background: transparent; border: 0; border-top: 1px solid var(--book-rule); border-bottom: 1px solid var(--book-rule);
+  border-radius: 0; box-shadow: none; color: var(--book-ink);
+}
+#livro .launch-status::before { background: var(--book-accent); box-shadow: none; }
+#livro .launch-status::after { background: none; }
+#livro .launch-status__title { color: var(--book-ink); }
+#livro .launch-status__kicker, #livro .launch-status__sub { color: var(--book-muted); }
+#livro .launch-status__highlight { background: var(--book-accent); box-shadow: none; }
+#livro .launch-status__rule { background: var(--book-rule); }
+#livro .cd-box { border-color: var(--book-rule); background: transparent; backdrop-filter: none; }
+#livro .cd-num { color: var(--book-ink); }
+#livro .cd-label, #livro .cd-caption { color: var(--book-muted); opacity: 1; }
+#livro .purchase-trigger { background: var(--book-accent); color: #fff; border-color: var(--book-accent); }
+#livro .purchase-trigger:hover, #livro .purchase-trigger:focus-visible { background: #721719 !important; border-color: #721719 !important; }
+#livro .livro-cta .spotify-btn { color: var(--book-ink); border-color: var(--book-rule); }
+#livro .livro-cta .spotify-btn:hover, #livro .livro-cta .spotify-btn:focus-visible { background: #e4d8c8; border-color: #9d8b7a; }
+#livro .livro-newsletter { border-top-color: var(--book-rule); }
+#livro .ln-caption, #livro .nl-msg, #livro .nl-form input { color: var(--book-ink); }
+#livro .nl-form input::placeholder { color: var(--book-muted); }
+#livro .nl-form, #livro .nl-form input { border-bottom-color: var(--book-rule); }
+#livro .nl-form button { color: var(--book-accent); border-color: var(--book-rule); }
+#livro .nl-form input:focus-visible, #livro button:focus-visible, #livro a:focus-visible { outline: 2px solid var(--book-accent); outline-offset: 3px; }
+#livro .book-spread-wrap { margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--book-rule); }
+#livro .book-spread-viewport { filter: none; }
+#livro .spread-img { border: 1px solid rgba(36,26,23,.12); }
+#livro .book-flip__controls { transform: none; }
+#livro .book-flip__controls .flip-btn { color: var(--book-ink); border-color: var(--book-rule); background: transparent; }
+#livro .book-flip__controls .flip-btn:hover:not(:disabled) { background: #e4d8c8; border-color: #9d8b7a; }
+#livro .book-flip__controls .flip-indicator { color: var(--book-muted); }
+#livro .audiobook-intro, #livro .audiobook-intro__eyebrow { color: var(--book-ink); }
+#livro .audiobook-intro__description { color: var(--book-muted); }
+#livro .audiobook-player { background: #e8dfd1; border: 1px solid var(--book-rule); color: var(--book-ink); }
+#livro .audiobook-player__eyebrow, #livro .audiobook-player__times { color: var(--book-muted); }
+#livro .audiobook-player__times span + span::before { color: var(--book-muted); }
+#livro .audiobook-player__play { background: var(--book-accent); border-color: var(--book-accent); color: #fff; }
+#livro .audiobook-player__progress { accent-color: var(--book-accent); }
+#livro > .section-touch-pulse { border-color: rgba(149,31,32,.23); }
+@media (max-width: 880px) {
+  #livro .livro-grid { grid-template-columns: minmax(0,1fr); gap: 42px; }
+  #livro .book-cover-wrap > img { max-width: 440px; margin-inline: auto; }
+  #livro .livro-grid > .reveal.from-right { border-top: 1px solid var(--book-rule); padding-top: 24px; }
 }
