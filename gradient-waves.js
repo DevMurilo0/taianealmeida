@@ -333,6 +333,8 @@ function mountGradientWaves(container, ogl, options = {}) {
 document.addEventListener('DOMContentLoaded', () => {
   const container = document.getElementById('autoraGradientWaves');
   if (!container) return;
+  // Mobile uses a visually equivalent CSS background; no GPU context or CDN import.
+  if (window.matchMedia('(max-width: 880px), (pointer: coarse), (prefers-reduced-motion: reduce)').matches) return;
   const compact = window.innerWidth < 768;
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
