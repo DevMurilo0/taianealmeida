@@ -1,7 +1,7 @@
 // NAV scroll state
 const nav = document.getElementById('mainNav');
 const mobileMotion = window.matchMedia('(max-width: 880px), (pointer: coarse)').matches;
-const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
+const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 140px 0px' };
 
 // NAV ACTIVE SECTION — approved red indicator, isolated from page layout.
 (function () {
@@ -38,7 +38,7 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
   let ticking = false;
   let heroBgReady = false;
 
-  if (heroBg && !prefersReduced && !mobileMotion) {
+  if (heroBg && !prefersReduced) {
     heroBg.addEventListener('animationend', (e) => {
       if (e.animationName === 'heroIntro') {
         heroBg.style.animation = 'none';
@@ -50,7 +50,7 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
 
   function update() {
     const scrollY = window.scrollY || window.pageYOffset || 0;
-    const parallaxUpdates = !prefersReduced && !mobileMotion ? parallaxEls.reduce((updates, el) => {
+    const parallaxUpdates = !prefersReduced ? parallaxEls.reduce((updates, el) => {
       const rect = el.getBoundingClientRect();
       if (rect.bottom < -400 || rect.top > window.innerHeight + 400) return updates;
       const speed = parseFloat(el.dataset.parallax) || 0.15;
@@ -65,8 +65,8 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
     // No mobile o ambient glow é estático: evite invalidar estilos da página inteira a cada frame.
     if (!mobileMotion) root.style.setProperty('--scroll', progress.toFixed(4));
 
-    if (!prefersReduced && !mobileMotion) {
-      if (heroBg) {
+    if (!prefersReduced) {
+      if (heroBg && (heroBgReady || prefersReduced) && scrollY < window.innerHeight * 1.4) {
         const shift = Math.min(scrollY * (mobileMotion ? 0.11 : 0.22), mobileMotion ? 64 : 140);
         heroBg.style.transform = `scale(1.08) translateY(${shift.toFixed(1)}px)`;
       }
@@ -132,20 +132,13 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
   let pageVisible = !document.hidden;
   let entryStart = null;
   const entryBaseRy = ry;
-  const ENTRY_SPINS = compact ? 55 : 380;    // graus extras percorridos na entrada (pouco mais de 1 volta)
-  const ENTRY_DURATION = compact ? 420 : 3200;
+  const ENTRY_SPINS = 380;    // graus extras percorridos na entrada (pouco mais de 1 volta)
+  const ENTRY_DURATION = compact ? 1050 : 3200;
 
   function scheduleFrame() {
     if (bookRaf || bookTimer || !pageVisible || (!bookVisible && !dragging)) return;
-    if (compact && !dragging && !entering) return;
-    if (compact && !dragging) {
-      bookTimer = window.setTimeout(() => {
-        bookTimer = 0;
-        if (pageVisible && (bookVisible || dragging || entering)) bookRaf = requestAnimationFrame(frame);
-      }, 32);
-    } else {
-      bookRaf = requestAnimationFrame(frame);
-    }
+    // The compositor handles the rotation; avoid timer + RAF jitter.
+    bookRaf = requestAnimationFrame(frame);
   }
 
   function stopFrames() {
@@ -178,7 +171,7 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
       lastTs = ts;
     } else if (rotationActive && !dragging && !prefersReduced) {
       if (lastTs != null) {
-        const dt = ts - lastTs;
+        const dt = Math.min(ts - lastTs, 64);
         ry += autoSpeed * (dt / 16.67);
       }
       lastTs = ts;
@@ -192,8 +185,8 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
   book.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') e.preventDefault();
     entering = false;
+    rotationActive = !prefersReduced;
     dragging = true;
-    if (compact) book.style.willChange = 'transform';
     startX = e.clientX;
     startY = e.clientY;
     startRy = ry;
@@ -213,7 +206,6 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
 
   function stopDrag() {
     dragging = false;
-    if (compact) { apply(); stopFrames(); book.style.willChange = 'auto'; }
   }
 
   book.addEventListener('pointerup', stopDrag);
@@ -236,7 +228,7 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
       entries.forEach((entry) => {
         bookVisible = entry.isIntersecting;
         if (entry.isIntersecting) {
-          if (!compact) book.style.willChange = 'transform';
+          book.style.willChange = 'transform';
           if (!hasEntered) {
             hasEntered = true;
             wrap.classList.add('is-visible');
@@ -262,7 +254,7 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
     bookVisible = true;
     wrap.classList.add('is-visible');
     rotationActive = !prefersReduced;
-    if (!prefersReduced && !compact) scheduleFrame();
+    if (!prefersReduced) scheduleFrame();
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -394,14 +386,7 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
 
     function scheduleTick() {
       if (raf || timer || !isVisible || !pageVisible) return;
-      if (compact) {
-        timer = window.setTimeout(() => {
-          timer = 0;
-          if (isVisible && pageVisible) raf = requestAnimationFrame(tick);
-        }, 32);
-      } else {
-        raf = requestAnimationFrame(tick);
-      }
+      raf = requestAnimationFrame(tick);
     }
 
     function stopTick() {
@@ -416,7 +401,8 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
       if (!isVisible) {
         return;
       }
-      const dt = Math.min(now - last, 48); // evita saltos após aba inativa
+      if (compact && now - last < 30) { scheduleTick(); return; }
+      const dt = Math.min(now - last, 80); // evita saltos após aba inativa
       last = now;
 
       speedScale += (speedTarget - speedScale) * Math.min(1, dt * 0.008);
@@ -486,9 +472,9 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
 // FOLD TITLE: split into chars and animate on load with 3D perspective fold
 (function () {
   const el = document.getElementById('foldTitle');
-  if (!el || mobileMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!el) return;
   const compact = mobileMotion;
-  const charDelay = compact ? 0.04 : 0.045;
+  const charDelay = compact ? 0.025 : 0.045;
   el.querySelectorAll('.line1, .line2').forEach((line, lineIndex) => {
     const text = line.textContent;
     line.textContent = '';
@@ -510,7 +496,7 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
 // Uses word-level grouping so line breaks only happen between words, never mid-word.
 (function () {
   const splitEls = document.querySelectorAll('.split-text:not(.livro-title)');
-  if (!splitEls.length || mobileMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!splitEls.length) return;
   const compact = mobileMotion;
 
   // Helper: split a text string into words, create a word wrapper for each,
@@ -528,8 +514,8 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
       [...word].forEach(ch => {
         const charSpan = document.createElement('span');
         charSpan.className = 'split-char';
-        const charStagger = compact ? 0.018 : 0.02;
-        charSpan.style.transitionDelay = (charIndex * charStagger) + 's';
+        const charStagger = compact ? 0.012 : 0.02;
+        charSpan.style.transitionDelay = (compact ? Math.min(charIndex * charStagger, .32) : charIndex * charStagger) + 's';
         charSpan.textContent = ch;
         wordSpan.appendChild(charSpan);
         charIndex++;
@@ -677,9 +663,8 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
 
   buildEditorialLines();
 
-  if (compact || prefersReduced || !('IntersectionObserver' in window)) {
-    if (!compact) section.classList.add('livro-entrance-ready');
-    section.classList.add( 'livro-cover-active', 'livro-intro-active',
+  if (prefersReduced || !('IntersectionObserver' in window)) {
+    section.classList.add('livro-entrance-ready', 'livro-cover-active', 'livro-intro-active',
       'livro-secondary-active', 'livro-spread-active');
     title.classList.add('is-lines-visible');
     return;
@@ -712,14 +697,14 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
     if (!entry.isIntersecting && entry.boundingClientRect.bottom >= 0) return;
     section.classList.add('livro-spread-active');
     spreadObserver.disconnect();
-  }, { threshold: compact ? 0.1 : 0.08, rootMargin: '0px 0px -5% 0px' });
+  }, { threshold: compact ? 0 : 0.08, rootMargin: compact ? '0px 0px 140px 0px' : '0px 0px -5% 0px' });
 
   const editorialColumn = title.closest('.reveal') || title;
   introObserver.observe(compact ? editorialColumn : section);
   const cover = section.querySelector('.book-cover-wrap');
   if (coverObserver && cover) coverObserver.observe(cover);
   else if (compact) section.classList.add('livro-cover-active');
-  const countdown = section.querySelector('#countdown');
+  const countdown = section.querySelector('#launchStatus:not([hidden]), #countdown:not([hidden])') || section.querySelector('.purchase-picker');
   const spread = section.querySelector('#bookSpread');
   if (countdown) secondaryObserver.observe(countdown);
   else section.classList.add('livro-secondary-active');
@@ -730,19 +715,61 @@ const mobileObserverOptions = { threshold: 0, rootMargin: '0px 0px 120px 0px' };
 // REVEAL ON SCROLL
 const revealEls = Array.from(document.querySelectorAll('.reveal'))
   .filter(el => !el.closest('.livro'));
-if (mobileMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  // Text and cards must remain readable even during a fast fling scroll.
-  revealEls.forEach(el => el.classList.add('in-view'));
-} else if ('IntersectionObserver' in window) {
+if (mobileMotion) {
+  const sequences = [
+    ['.sinopse-text', ':scope > .sinopse-badge, :scope > .section-title, :scope > p'],
+    ['.sobre-mim', ':scope > .section-label, :scope > .sobre-mim-label, :scope > p'],
+    ['#autora .autora-grid > .reveal.from-right', ':scope > .section-label, :scope > .autora-kicker, :scope > .autora-name, :scope > .autora-bio']
+  ];
+  sequences.forEach(([groupSelector, itemSelector]) => {
+    const group = document.querySelector(groupSelector);
+    if (!group) return;
+    group.classList.add('reveal-sequence');
+    group.querySelectorAll(itemSelector).forEach((item, index) => {
+      item.classList.add('reveal-sequence-item');
+      item.style.setProperty('--sequence-index', Math.min(index, 6));
+    });
+  });
+
+  const mobileRevealSelectors = [
+    '#autora .formacao-list li',
+    '#autora .contato-chip',
+    '#trabalhos > .container > .section-label',
+    '#colaboradores > .container > .section-label',
+    '.apoio-label',
+    '.regua-col',
+    'footer .foot-name',
+    'footer .foot-links',
+    'footer .foot-legal'
+  ];
+  const mobileRevealItems = Array.from(document.querySelectorAll(mobileRevealSelectors.join(',')));
+  mobileRevealItems.forEach((item, index) => {
+    item.classList.add('mobile-reveal-item');
+    item.style.setProperty('--mobile-item-delay', `${(index % 4) * 45}ms`);
+  });
+  if ('IntersectionObserver' in window) {
+    const mobileItemObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting && entry.boundingClientRect.bottom >= 0) return;
+        entry.target.classList.add('mobile-in-view');
+        mobileItemObserver.unobserve(entry.target);
+      });
+    }, mobileObserverOptions);
+    mobileRevealItems.forEach(item => mobileItemObserver.observe(item));
+  } else {
+    mobileRevealItems.forEach(item => item.classList.add('mobile-in-view'));
+  }
+}
+if ('IntersectionObserver' in window) {
   const io = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (!entry.isIntersecting && entry.boundingClientRect.bottom >= 0) return;
       const el = entry.target;
       io.unobserve(el);
       const group = el.closest('.colab-grid');
-      const staggerStep = mobileMotion ? 150 : 90;
+      const staggerStep = mobileMotion ? 45 : 90;
       const stagger = group ? Array.from(group.children).indexOf(el) * staggerStep : 0;
-      el.style.setProperty('--reveal-delay', `${stagger}ms`);
+      el.style.setProperty('--reveal-delay', `${mobileMotion ? Math.min(stagger, 130) : stagger}ms`);
       el.classList.add('in-view');
     });
   }, mobileMotion ? mobileObserverOptions : { threshold: 0.01, rootMargin: '0px 0px 160px 0px' });
@@ -824,7 +851,7 @@ const pubList = document.querySelector('.pub-list');
 if (pubList) {
   const pubItems = pubList.querySelectorAll('.pub-item');
   const compact = mobileMotion;
-  const stagger = compact ? 0 : 0.12;
+  const stagger = compact ? 0.045 : 0.12;
   pubItems.forEach((item, i) => {
     const base = i * stagger;
     // só o fade (3ª posição na lista de transition do .pub-item) ganha o atraso;
@@ -837,13 +864,10 @@ if (pubList) {
     // dentro de cada item, tag -> título -> descrição -> link aparecem em sequência
     const partes = item.querySelectorAll('.pub-tag, .pub-title, .pub-desc, .pub-link');
     partes.forEach((parte, j) => {
-      parte.style.transitionDelay = (base + 0.06 + j * (compact ? 0.12 : 0.07)) + 's';
+      parte.style.transitionDelay = (compact ? Math.min(base + j * .045, .22) : base + .06 + j * .07) + 's';
     });
   });
-  if (compact) {
-    pubList.classList.add('in-view');
-    pubItems.forEach(item => item.classList.add('in-view'));
-  } else if ('IntersectionObserver' in window) {
+  if ('IntersectionObserver' in window) {
     const pubIo = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting || entry.boundingClientRect.bottom < 0) {
@@ -876,7 +900,7 @@ setInterval(updateCountdown, 60000);
 (function () {
   const canvas = document.getElementById('sparkCanvas');
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!canvas || prefersReduced || mobileMotion) return;
+  if (!canvas || prefersReduced) return;
   const ctx = canvas.getContext('2d');
   function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
   resize(); window.addEventListener('resize', resize);
@@ -1157,7 +1181,7 @@ setInterval(updateCountdown, 60000);
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const compact = mobileMotion;
-  if (prefersReduced || compact || !hasHover) return;
+  if (prefersReduced) return;
 
   const FALLOFF_CURVES = {
     linear: t => t,
@@ -1176,7 +1200,8 @@ setInterval(updateCountdown, 60000);
     const canvas = section.querySelector('.cursor-grid-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 2);
+    if (!ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, compact ? 0.65 : 2);
     const p = Object.assign({
       cellSize: 70, color: '#ffffff', radius: 140, falloff: 'smooth',
       holdTime: 400, fadeDuration: 800, lineWidth: 1.2, maxOpacity: 1,
@@ -1233,7 +1258,8 @@ setInterval(updateCountdown, 60000);
 
     function draw(now) {
       raf = 0;
-      const dt = Math.min(now - lastFrame, 50);
+      if (compact && now - lastFrame < 30) { raf = requestAnimationFrame(draw); return; }
+      const dt = Math.min(now - lastFrame, 65);
       lastFrame = now;
       ctx.clearRect(0, 0, w, h);
       const [cr, cg, cb] = hexToRgb(p.color);
@@ -1257,7 +1283,7 @@ setInterval(updateCountdown, 60000);
         const pulse = pulses[pi];
         const age = (now - pulse.t0) / 1000;
         const ringR = age * p.pulseSpeed;
-        if (ringR > Math.hypot(w, h)) { pulses.splice(pi, 1); continue; }
+        if (ringR > (compact ? Math.min(Math.hypot(w, h), 520) : Math.hypot(w, h))) { pulses.splice(pi, 1); continue; }
         const band = p.cellSize;
         const minCol = Math.max(0, Math.floor((pulse.x - ringR - band - offX) / p.cellSize));
         const maxCol = Math.min(cols - 1, Math.floor((pulse.x + ringR + band - offX) / p.cellSize));
@@ -1334,7 +1360,7 @@ setInterval(updateCountdown, 60000);
       });
     }
 
-    section.addEventListener('pointerdown', e => {
+    section.addEventListener(compact ? 'click' : 'pointerdown', e => {
       if (!p.clickPulse) return;
       const [x, y] = toLocal(e);
       pulses.push({ x, y, t0: performance.now() });
